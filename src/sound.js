@@ -1,5 +1,5 @@
 // sound.js — 音はぜんぶ計算で作る(こよみの audio.js の道具を流用)
-import { bank, use, play, unlock, context, output, getMus, mk, noise, env, lp, hp, bp, sine, ring, norm, mix, SR, BELL, METAL, WOOD, GLASS } from './audio-core.js';
+import { bank, use, play, unlock, context, output, getMus, getLevel, mk, noise, env, lp, hp, bp, sine, ring, norm, mix, SR, BELL, METAL, WOOD, GLASS } from './audio-core.js';
 import * as music from './music/player.js';
 
 // 音の高さがすべる音(水滴・舌・鳴き声)
@@ -65,16 +65,17 @@ bank('depth', {
   crackle: () => norm(env(hp(noise(mk(0.03), 31), 2500), 0.001, 0.02), 0.2),
 });
 
-let started = false, nextCrackle = 0;
+let ambient = null, started = false, nextCrackle = 0;
 export function enable() {
   unlock(); use('depth');
   const ctx = context(); if (!ctx) return;
   if (ctx.state === 'suspended') ctx.resume();
   if (started) return; started = true;
   const out = output();
+  ambient = ctx.createGain(); ambient.gain.value = getLevel() / 6; ambient.connect(out);
   // 地下の低いうなり
   music.init(ctx, getMus(), out);
-  const drone = ctx.createGain(); drone.gain.value = 0; drone.gain.linearRampToValueAtTime(0.035, ctx.currentTime + 3); drone.connect(out);
+  const drone = ctx.createGain(); drone.gain.value = 0; drone.gain.linearRampToValueAtTime(0.035, ctx.currentTime + 3); drone.connect(ambient);
   for (const [f, v] of [[46.25, 1], [46.7, 0.8], [69.3, 0.35], [92.5, 0.12]]) { const o = ctx.createOscillator(), g = ctx.createGain(); o.frequency.value = f; g.gain.value = v; o.connect(g); g.connect(drone); o.start(); }
   // 松明の燃える音
   const buf = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate), d = buf.getChannelData(0);
@@ -83,8 +84,9 @@ export function enable() {
   const f = ctx.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 520; f.Q.value = 0.7;
   const g = ctx.createGain(); g.gain.value = 0.035;
   const lfo = ctx.createOscillator(), lg = ctx.createGain(); lfo.frequency.value = 7.3; lg.gain.value = 0.012; lfo.connect(lg); lg.connect(g.gain); lfo.start();
-  n.connect(f); f.connect(g); g.connect(out); n.start();
+  n.connect(f); f.connect(g); g.connect(ambient); n.start();
 }
+export const setAmbient = () => { if (ambient) ambient.gain.value = getLevel() / 6; };
 export const ready = () => context()?.state === 'running';
 const s = (n, v = 1, p = 1) => play(n, v, 'depth', p);
 const later = (ms, f) => setTimeout(f, ms);

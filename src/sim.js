@@ -12,7 +12,7 @@ export const BOSSES = {
   hydra: { depth: 15, name: '奈落のヒュドラ', hp: 780, r: 1.3, speed: 1.0, dmg: 5, moves: { line: { far: 5.8, len: 6.2, w: 1.3, dur: 0.75 }, sweep: { far: 3.3, r: 3.4, arc: 4.2, dur: 0.95 }, volley: { far: 14, n: 7, gap: 0.3, v: 4.4, dur: 0.85, shot: 'venom' }, rain: { far: 14, n: 6, r: 1.0, dur: 1.15, shot: 'venom' }, ring: { far: 14, n: 14, v: 3.4, dur: 1.1, shot: 'venom', rage: true } } },
 };
 export const INTRO_SECONDS = 4.6, INTRO_SHORT = 2.6; // 主の登場(15 階 / ほかの階)
-export const CLEAR_SECONDS = 15; // 結びの場面のあと、ひとりでに地下1階から
+export const CLEAR_SECONDS = 15; // 早回し試験(自動)だけ、結びのあと地下1階から
 const TAU = Math.PI * 2;
 export const angDiff = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b));
 export const COMBO = [
@@ -139,9 +139,9 @@ export class Game {
     this.runTime += DT; this.time += DT; this.progressT += DT;
     if (h.state === 'dead') { this.deadT += DT; if (this.deadT > 5) this.newRun(); this.stepEnemies(); return; }
     if (h.state === 'clear') {
-      this.clearT += DT; const a = !!input?.attack;
-      if (this.clearT > CLEAR_SECONDS || (!this.auto && a && !this.prevAtk && this.clearT > 2)) this.newRun();
-      this.prevAtk = a; return;
+      this.clearT += DT;
+      if (this.auto && this.clearT > CLEAR_SECONDS) this.newRun();
+      return;
     }
     if (h.state === 'descend') { this.stairT += DT; if (this.stairT > 2.1) this.loadFloor(this.depth + 1); return; }
     if ((this.bfsT -= DT) <= 0) { this.flow(); this.bfsT = 0.2; }
@@ -572,7 +572,7 @@ export class Game {
     const T = F.stairs;
     if (F.lock.open && Math.abs(h.x - T.x) < 0.7 && Math.abs(h.z - T.z) < 0.7) { this.progressT = 0;
       if (F.final) { h.state = 'clear'; h.x = T.x + 0.95; h.z = T.z + 0.95; h.dir = Math.PI / 4; // かがり火の手前に立って、こちらを向く
-        this.clearT = 0; this.clearTime = this.runTime; this.prevAtk = true; this.coins = []; this.emit('clear', { x: T.x, z: T.z }); }
+        this.clearT = 0; this.clearTime = this.runTime; this.coins = []; this.emit('clear', { x: T.x, z: T.z }); }
       else { h.state = 'descend'; h.dir = -Math.PI / 2; this.stairT = 0; this.emit('stairs', { x: T.x, z: T.z }); }
     }
     // 通った所

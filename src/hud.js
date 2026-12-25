@@ -2,6 +2,8 @@
 import { newHero, portrait } from './koyomi.js';
 import { drawHero } from './hero.js';
 import { BOSSES } from './sim.js';
+import { fmt } from './records.js';
+import { ink } from './brush.js';
 import { rr, stroke, glow, oval, body, blob } from './art.js';
 
 function plate(g, x, y, w, h, r = 3) { rr(g, x, y, w, h, r); const q = g.createLinearGradient(0, y, 0, y + h); q.addColorStop(0, 'rgba(30,14,26,0.86)'); q.addColorStop(1, 'rgba(12,6,16,0.86)'); g.fillStyle = q; g.fill(); stroke(g, 'rgba(226,180,96,0.85)', 0.6); }
@@ -103,8 +105,8 @@ export class Hud {
     });
     // 持っているお金と、操作
     const ty = y0 - 48 * u; g.font = `${30 * u}px ${FONT}`; const gw = g.measureText(String(game.gold)).width; g.globalAlpha = a; this.coin(W / 2 - gw / 2 - 8 * u, ty, 12 * u); this.text(String(game.gold), W / 2 - gw / 2 + 14 * u, ty, 30 * u, '#ffd860', 'left', a);
-    const by = y0 + ch + 40 * u; this.text(`← → で選ぶ　${this.pad ? this.pad[0] : 'Space'} で買う`, W / 2 - 70 * u, by, 20 * u, '#e8e0f0', 'center', a);
-    this.closeBox = { x: W / 2 + 80 * u, y: by - 20 * u, w: 200 * u, h: 40 * u }; const b = this.closeBox; g.globalAlpha = a; g.fillStyle = 'rgba(20,14,28,0.94)'; g.fillRect(b.x, b.y, b.w, b.h); g.strokeStyle = '#6a543c'; g.lineWidth = 2 * u; g.strokeRect(b.x, b.y, b.w, b.h); this.text(`${this.pad ? this.pad[1] : 'Shift'} で閉じる`, b.x + b.w / 2, by, 20 * u, '#e8e0f0', 'center', a);
+    const by = y0 + ch + 40 * u; if (this.touchMode) { this.text('札を押すと買う', W / 2 - 70 * u, by, 20 * u, '#e8e0f0', 'center', a); } else this.text(`← → で選ぶ　${this.pad ? this.pad[0] : 'Space'} で買う`, W / 2 - 70 * u, by, 20 * u, '#e8e0f0', 'center', a);
+    this.closeBox = { x: W / 2 + 80 * u, y: by - 20 * u, w: 200 * u, h: 40 * u }; const b = this.closeBox; g.globalAlpha = a; g.fillStyle = 'rgba(20,14,28,0.94)'; g.fillRect(b.x, b.y, b.w, b.h); g.strokeStyle = '#6a543c'; g.lineWidth = 2 * u; g.strokeRect(b.x, b.y, b.w, b.h); this.text(this.touchMode ? '閉じる' : `${this.pad ? this.pad[1] : 'Shift'} で閉じる`, b.x + b.w / 2, by, 20 * u, '#e8e0f0', 'center', a);
   }
   draw(game, dt, view, opts) {
     const g = this.g, W = this.W, H = this.H, u = this.u, h = game.hero;
@@ -119,9 +121,10 @@ export class Hud {
     g.font = `${28 * u}px ${FONT}`; const gw = g.measureText(`${game.gold}`).width;
     this.coin(rx - gw - 18 * u, m + 48 * u, 10 * u);
     this.text(`倒した数 ${game.slain}`, rx, m + 82 * u, 22 * u, '#b8c4dc', 'right');
+    if (opts.time && h.state !== 'clear') this.text(`経過時間 ${fmt(game.runTime)}`, rx, m + 112 * u, 22 * u, '#b8c4dc', 'right');
     // 主の体力
     const b = game.enemies.find(e => e.type === 'boss' && e.awake);
-    if (b) { const w = Math.min(560 * u, W * 0.5), x = (W - w) / 2, y = H - 46 * u; g.fillStyle = 'rgba(6,5,12,0.92)'; g.fillRect(x - 4, y - 4, w + 8, 16 * u + 8); g.fillStyle = '#3a1820'; g.fillRect(x, y, w, 16 * u); g.fillStyle = '#d83038'; g.fillRect(x, y, w * Math.max(0, b.hp / b.maxHp), 16 * u); }
+    if (b) { const w = Math.min(560 * u, W * 0.5), x = (W - w) / 2, y = opts.touch ? 92 * u + 10 : H - 46 * u; g.fillStyle = 'rgba(6,5,12,0.92)'; g.fillRect(x - 4, y - 4, w + 8, 16 * u + 8); g.fillStyle = '#3a1820'; g.fillRect(x, y, w, 16 * u); g.fillStyle = '#d83038'; g.fillRect(x, y, w * Math.max(0, b.hp / b.maxHp), 16 * u); }
     // 最後の主の名
     if (this.introAt != null) {
       this.introAt += dt; const t = this.introAt, D = this.introDur, a = Math.min(1, Math.max(0, (t - D * 0.45) * 3), Math.max(0, (D + 0.7 - t) * 2));
@@ -137,7 +140,7 @@ export class Hud {
       const a = Math.min(1, this.title * 3, (2.6 - this.title) * 2.2);
       this.text('こよみの地下迷宮探検', W / 2, H * 0.12, 46 * u, '#ffd28a', 'center', a);
     }
-    this.altar(game, dt);
+    this.touchMode = !!opts.touch; this.altar(game, dt);
     // 倒れた
     if (h.state === 'dead' && game.deadT > 1) {
       const a = Math.min(1, (game.deadT - 1) * 2), w = 520 * u, ht = 320 * u, x = (W - w) / 2, y = (H - ht) / 2;
@@ -146,14 +149,24 @@ export class Hud {
       this.text('灯が消えた…', W / 2, y + 42 * u, 34 * u, '#f0d8b8', 'center', a);
       this.text(`地下${game.depth}階まで　倒した数 ${game.slain}`, W / 2, y + ht - 52 * u, 26 * u, '#c8d0e8', 'center', a);
     }
-    if (h.state === 'clear') { const s = Math.floor(game.clearTime); const t = game.clearT, a = Math.min(1, Math.max(0, (t - 2) * 0.8));
-      if (a > 0) { const q = g.createLinearGradient(0, 0, 0, H); q.addColorStop(0, `rgba(10,6,24,${0.85 * a})`); q.addColorStop(0.32, 'rgba(10,6,24,0)'); q.addColorStop(0.68, 'rgba(10,6,24,0)'); q.addColorStop(1, `rgba(10,6,24,${0.9 * a})`); g.fillStyle = q; g.fillRect(0, 0, W, H); this.text('地下15階　踏破', W / 2, H * 0.14, 56 * u, '#ffe0a0', 'center', a); }
-      if (t > 4) this.text(`かかった時間 ${Math.floor(s / 60)}分${String(s % 60).padStart(2, '0')}秒　倒した数 ${game.slain}`, W / 2, H * 0.86, 28 * u, '#d8e0f8', 'center', Math.min(1, t - 4)); }
+    if (h.state === 'clear') { const t = game.clearT, a = Math.min(1, Math.max(0, (t - 2) * 0.8));
+      if (a > 0) { const q = g.createLinearGradient(0, 0, 0, H); q.addColorStop(0, `rgba(10,6,24,${0.85 * a})`); q.addColorStop(0.32, 'rgba(10,6,24,0)'); q.addColorStop(0.68, 'rgba(10,6,24,0)'); q.addColorStop(1, `rgba(10,6,24,${0.9 * a})`); g.fillStyle = q; g.fillRect(0, 0, W, H); const big = Math.min(58 * u + 8, W / 10);
+        ink(g, '地下15階　踏破', W / 2, H * 0.13, big, { fire: true, a }); }
+      if (t > 4) {
+        const k = Math.min(1, t - 4), rec = opts.record, s = Math.max(16, 30 * u);
+        ink(g, `かかった時間 ${fmt(game.clearTime)}　倒した数 ${game.slain}`, W / 2, H * 0.8, s, { a: k, weight: 700 });
+        if (rec) {
+          const line = rec.isBest ? '自己最速を更新' : `自己最速 ${fmt(rec.best)}`;
+          ink(g, line, W / 2, H * 0.8 + s * 1.5, s * 0.85, { color: rec.isBest ? '#ffd860' : '#d8cce0', a: k, weight: 700 });
+        }
+        ink(g, opts.touch ? 'タップでタイトルへ' : '押すとタイトルへ', W / 2, H * 0.94, s * 0.72, { color: '#ffffff', a: k * (0.65 + 0.35 * Math.sin(this.f * 0.08)), weight: 600 });
+      } }
     // 音の案内
     if (!opts.sound) {
-      const s = 17 * u, t = 'クリックで音を出す'; g.font = `${s}px ${FONT}`; const tw = g.measureText(t).width;
-      this.hint = { x: W - m - tw - 8, y: H - m - s - 6, w: tw + 16, h: s + 14 };
-      this.text(t, W - m, H - m - s / 2, s, '#9aa4c0', 'right', 0.75);
+      const s = Math.max(12, 17 * u), t = opts.touch ? 'タップで音を出す' : 'クリックで音を出す'; g.font = `${s}px ${FONT}`; const tw = g.measureText(t).width;
+      const hx = opts.touch ? W / 2 - tw / 2 : W - m - tw, hy = opts.touch ? H * 0.68 : H - m - s / 2;
+      this.hint = { x: hx - 8, y: hy - s / 2 - 6, w: tw + 16, h: s + 14 };
+      this.text(t, hx, hy, s, '#9aa4c0', 'left', 0.75);
     } else this.hint = { x: 0, y: 0, w: 0, h: 0 };
   }
 }

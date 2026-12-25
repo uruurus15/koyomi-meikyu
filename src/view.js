@@ -457,6 +457,7 @@ export class View {
     const r = this.target.dot(RIGHT), u = this.target.dot(UP), d = this.target.dot(CAM_DIR);
     const at = new THREE.Vector3().addScaledVector(RIGHT, Math.round(r / pxw) * pxw).addScaledVector(UP, Math.round(u / pxw) * pxw).addScaledVector(CAM_DIR, d);
     this.shake *= Math.pow(0.0004, dt);
+    if (this.still) this.shake = 0;
     at.addScaledVector(RIGHT, (Math.random() - 0.5) * this.shake).addScaledVector(UP, (Math.random() - 0.5) * this.shake);
     this.cam.position.copy(at).addScaledVector(CAM_DIR, 40); this.cam.quaternion.copy(this.camQ); this.cam.updateMatrixWorld();
     // ---- 後がけ ----

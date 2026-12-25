@@ -13,12 +13,12 @@ const html = `<!DOCTYPE html>
 <html lang="ja">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>こよみの地下迷宮探検</title>
 <link rel="icon" href="data:,">
 <!-- 字: DotGothic16 (SIL Open Font License 1.1) / 3D: three.js (MIT) -->
 <style>${css}
-html,body{margin:0;height:100%;overflow:hidden;background:#05050a}
+html,body{margin:0;height:100%;overflow:hidden;background:#05050a;overscroll-behavior:none;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 canvas{position:fixed;left:0;top:0;width:100%;height:100%;display:block;touch-action:none}
 #gl{image-rendering:pixelated}
 </style>
