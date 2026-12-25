@@ -1,0 +1,4 @@
+node_modules/
+.spannercg/
+spannercg.json
+dist/
