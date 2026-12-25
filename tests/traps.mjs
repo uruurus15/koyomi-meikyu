@@ -5,6 +5,7 @@ let ng = 0; const ok = (n, c) => { if (!c) { ng++; if (ng < 12) console.log('NG'
 for (let d = 1; d <= 15; d++) for (let s = 1; s <= 120; s++) {
   const F = generate(d, makeRng(s * 101 + d));
   for (const c of F.cold) ok('rune on stairs ' + d + ' ' + s, Math.max(Math.abs(c.x - F.stairs.x), Math.abs(c.z - F.stairs.z)) > 1.9);
+  if (d < 15) for (const c of F.cold) { count.rune = (count.rune || 0) + 1; ok('rune overlap ' + d + ' ' + s, [...F.props.filter(p => p.type === 'pillar' || p.type === 'brazier'), ...F.chests, ...F.kegs].every(p => Math.hypot(p.x - c.x, p.z - c.z) > 1.2)); }
   for (const t of F.traps) { count[t.type] = (count[t.type] || 0) + 1; for (const [x, z] of t.tiles || [[t.tx, t.tz]]) ok('trap tile ' + t.type, F.grid[idx(x, z)] === FLOOR && !F.block[idx(x, z)]); }
   count.keg = (count.keg || 0) + F.kegs.length;
 }

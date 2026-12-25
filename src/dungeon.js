@@ -306,8 +306,17 @@ function build(depth, rng) {
     for (let z = bz - 2; z <= bz + 1; z++) for (let x = bx - 2; x <= bx + 1; x++) { if (F.props.some(p => p.tx === x && p.tz === z && p.type !== 'cell')) block[idx(x, z)] = 0; F.props = F.props.filter(p => !(p.tx === x && p.tz === z && p.type !== 'cell')); F.chests = F.chests.filter(c => { const hit = c.tx === x && c.tz === z; if (hit) block[idx(x, z)] = 0; return !hit; }); F.traps = F.traps.filter(t => !(t.tx === x && t.tz === z)); }
   }
   F.torches = F.torches.filter(t => t.kind !== 'brazier' || F.props.some(p => p.type === 'brazier' && p.x === t.x && p.z === t.z));
-  F.cold = F.cold.filter(c => !block[idx(Math.floor(c.x), Math.floor(c.z))]);
   F.traps = F.traps.filter(t => (t.tiles || [[t.tx, t.tz]]).every(q => !block[idx(q[0], q[1])])); // 宝箱などと重なった罠は外す
+  // 床の魔法陣と月あかりは、柱・箱・罠・階段と重ならない所へ寄せる(なければ消す)
+  const things = [...F.props.filter(p => p.type !== 'rubble' && p.type !== 'bones'), ...F.chests, ...F.kegs, ...F.traps.flatMap(t => (t.tiles || [[t.tx, t.tz]]).map(q => ({ x: q[0] + 0.5, z: q[1] + 0.5 })))];
+  const clear = (x, z) => { for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) if (grid[idx(Math.floor(x) + i, Math.floor(z) + j)] !== FLOOR || block[idx(Math.floor(x) + i, Math.floor(z) + j)]) return false; return things.every(p => Math.hypot(p.x - x, p.z - z) > 1.25) && Math.max(Math.abs(x - F.stairs.x), Math.abs(z - F.stairs.z)) > 1.95 && Math.hypot(x - F.shrine.x, z - F.shrine.z) > 1.4; };
+  F.cold = F.cold.filter(c => {
+    if (clear(c.x, c.z)) return true;
+    const r = F.rooms[c.room], at = [];
+    for (let z = r.z0 + 1; z < r.z0 + r.h - 1; z++) for (let x = r.x0 + 1; x < r.x0 + r.w - 1; x++) if (clear(x + 0.5, z + 0.5) && F.cold.every(o => o === c || Math.hypot(o.x - x - 0.5, o.z - z - 0.5) > 1.6)) at.push([Math.hypot(x + 0.5 - c.x, z + 0.5 - c.z), x + 0.5, z + 0.5]);
+    if (!at.length) return false;
+    [, c.x, c.z] = at.sort((p, q) => p[0] - q[0])[0]; return true;
+  });
   return F;
 }
 
